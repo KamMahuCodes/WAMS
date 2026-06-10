@@ -1,0 +1,171 @@
+@model WAMS.Models.ViewModels.EmployeeDashboardViewModel
+@{
+    ViewData["Title"] = "My Dashboard";
+    Layout = "~/Views/Shared/_EmployeeLayout.cshtml";
+}
+
+<div class="container-fluid p-4">
+
+    <!-- Welcome -->
+    <div class="mb-4">
+        <h4 class="fw-bold mb-1">Welcome back, <strong>@User.Identity?.Name</strong> 👋</h4>
+        <p class="text-muted mb-0">Here's a summary of your leave requests.</p>
+    </div>
+
+    <!-- METRICS -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="card card-warning p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h6 class="mb-1 opacity-75">Pending</h6>
+                        <h2 class="mb-0" id="myPending">@Model.MyPendingRequests</h2>
+                    </div>
+                    <i class="bi bi-hourglass-split fs-2 opacity-75"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card card-success p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h6 class="mb-1 opacity-75">Approved</h6>
+                        <h2 class="mb-0" id="myApproved">@Model.MyApprovedRequests</h2>
+                    </div>
+                    <i class="bi bi-check-circle-fill fs-2 opacity-75"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card card-danger p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h6 class="mb-1 opacity-75">Rejected</h6>
+                        <h2 class="mb-0" id="myRejected">@Model.MyRejectedRequests</h2>
+                    </div>
+                    <i class="bi bi-x-circle-fill fs-2 opacity-75"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card card-primary p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h6 class="mb-1 opacity-75">Approval Rate</h6>
+                        <h2 class="mb-0">@Model.ApprovalRate%</h2>
+                    </div>
+                    <i class="bi bi-graph-up fs-2 opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHART + QUICK ACTIONS -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-5">
+            <div class="card card-primary p-4">
+                <h6 class="mb-3 opacity-75">Request Status Overview</h6>
+                <div style="height:260px;">
+                    <canvas id="employeeChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card shadow-sm p-4 h-100" style="color:#333;">
+                <h6 class="fw-bold mb-3">Quick Actions</h6>
+                <div class="d-grid gap-2">
+                    <a asp-controller="LeaveRequest" asp-action="Create" class="btn btn-primary">
+                        <i class="bi bi-plus-circle me-2"></i>New Leave Request
+                    </a>
+                    <a asp-controller="LeaveRequest" asp-action="Index" class="btn btn-outline-secondary">
+                        <i class="bi bi-list-ul me-2"></i>View All My Requests
+                    </a>
+                </div>
+                <hr />
+                <div class="small text-muted">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Avg. decision time: <strong>@Model.AverageDecisionHours hrs</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RECENT REQUESTS -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm p-4" style="color:#333;">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0">Recent Requests</h6>
+                    <a asp-controller="LeaveRequest" asp-action="Index" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+
+                @if (Model.RecentRequests == null || !Model.RecentRequests.Any())
+                {
+                    <div class="alert alert-info mb-0">
+                        <i class="bi bi-info-circle me-1"></i> No requests found. Submit your first leave request above.
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.RecentRequests)
+                                {
+                                    <tr>
+                                        <td class="fw-semibold">@item.EmployeeName</td>
+                                        <td>
+                                            <span class="badge @(item.Decision == "HRApproved" ? "bg-success" :
+                                                                  item.Decision.Contains("Rejected") ? "bg-danger" :
+                                                                  item.Decision == "Submitted" ? "bg-info" :
+                                                                  item.Decision == "ManagerApproved" ? "bg-primary" :
+                                                                  "bg-secondary")">
+                                                @item.Decision
+                                            </span>
+                                        </td>
+                                        <td class="text-muted small">@item.Date.ToString("dd MMM yyyy HH:mm")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const ctx = document.getElementById('employeeChart');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Approved', 'Rejected', 'Pending'],
+                    datasets: [{
+                        data: [@Model.MyApprovedRequests, @Model.MyRejectedRequests, @Model.MyPendingRequests],
+                        backgroundColor: ['#22c55e', '#ef4444', '#f59e0b'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#fff', padding: 16 } }
+                    }
+                }
+            });
+        });
+    </script>
+}

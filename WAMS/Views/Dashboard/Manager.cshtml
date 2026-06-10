@@ -1,0 +1,172 @@
+@model WAMS.Models.ViewModels.ManagerDashboardViewModel
+@{
+    ViewData["Title"] = "Manager Dashboard";
+    Layout = "~/Views/Shared/_ManagerLayout.cshtml";
+}
+
+<div class="container-fluid p-4">
+
+    <div class="mb-4">
+        <h4 class="fw-bold mb-1">Manager Dashboard</h4>
+        <p class="text-muted mb-0">Manage your team's leave requests.</p>
+    </div>
+
+    <!-- METRICS -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4 col-sm-6">
+            <div class="card card-warning p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h6 class="mb-1 opacity-75">Awaiting Review</h6>
+                        <h2 class="mb-0" id="pendingTeam">@Model.PendingTeamApprovals</h2>
+                    </div>
+                    <i class="bi bi-hourglass-split fs-2 opacity-75"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 col-sm-6">
+            <div class="card card-success p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h6 class="mb-1 opacity-75">Approved by You</h6>
+                        <h2 class="mb-0" id="approvedMgr">@Model.ApprovedByManager</h2>
+                    </div>
+                    <i class="bi bi-check-circle-fill fs-2 opacity-75"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 col-sm-6">
+            <div class="card card-danger p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h6 class="mb-1 opacity-75">Rejected by You</h6>
+                        <h2 class="mb-0" id="rejectedMgr">@Model.RejectedByManager</h2>
+                    </div>
+                    <i class="bi bi-x-circle-fill fs-2 opacity-75"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-sm-6">
+            <div class="card card-primary p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h6 class="mb-1 opacity-75">Approval Rate</h6>
+                        <h2 class="mb-0">@Model.ApprovalRate%</h2>
+                    </div>
+                    <i class="bi bi-graph-up fs-2 opacity-75"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-sm-6">
+            <div class="card card-purple p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h6 class="mb-1 opacity-75">Avg Decision Time</h6>
+                        <h2 class="mb-0">@Model.AverageDecisionHours <small class="fs-6">hrs</small></h2>
+                    </div>
+                    <i class="bi bi-stopwatch fs-2 opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHART + ACTIONS -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-5">
+            <div class="card card-primary p-4">
+                <h6 class="mb-3 opacity-75">Decision Breakdown</h6>
+                <div style="height:260px;">
+                    <canvas id="managerChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card shadow-sm p-4 h-100" style="color:#333;">
+                <h6 class="fw-bold mb-3">Quick Actions</h6>
+                <div class="d-grid gap-2">
+                    <a asp-controller="ManagerApproval" asp-action="NewRequests" class="btn btn-warning text-white">
+                        <i class="bi bi-inbox me-2"></i>Review New Requests
+                        @if (Model.PendingTeamApprovals > 0)
+                        {
+                            <span class="badge bg-white text-dark ms-2">@Model.PendingTeamApprovals</span>
+                        }
+                    </a>
+                    <a asp-controller="ManagerApproval" asp-action="Index" class="btn btn-outline-success">
+                        <i class="bi bi-check2-all me-2"></i>Approved Requests
+                    </a>
+                    <a asp-controller="ManagerApproval" asp-action="Rejected" class="btn btn-outline-danger">
+                        <i class="bi bi-x-lg me-2"></i>Rejected Requests
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RECENT DECISIONS -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm p-4" style="color:#333;">
+                <h6 class="fw-bold mb-3">Recent Decisions</h6>
+                @if (Model.RecentManagerActions == null || !Model.RecentManagerActions.Any())
+                {
+                    <div class="alert alert-info mb-0">
+                        <i class="bi bi-info-circle me-1"></i> No decisions yet. New requests will appear in your inbox.
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Decision</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.RecentManagerActions)
+                                {
+                                    <tr>
+                                        <td class="fw-semibold">@item.EmployeeName</td>
+                                        <td>
+                                            <span class="badge @(item.Decision == "Approved" ? "bg-success" : "bg-danger")">
+                                                @item.Decision
+                                            </span>
+                                        </td>
+                                        <td class="text-muted small">@item.Date.ToString("dd MMM yyyy HH:mm")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            new Chart(document.getElementById('managerChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Approved', 'Rejected', 'Pending'],
+                    datasets: [{
+                        data: [@Model.ApprovedByManager, @Model.RejectedByManager, @Model.PendingTeamApprovals],
+                        backgroundColor: ['#22c55e', '#ef4444', '#f59e0b'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#fff', padding: 16 } }
+                    }
+                }
+            });
+        });
+    </script>
+}

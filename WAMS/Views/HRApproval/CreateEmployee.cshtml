@@ -1,0 +1,63 @@
+@{
+    ViewData["Title"] = "Add Employee";
+    Layout = "~/Views/Shared/HRLayout.cshtml";
+}
+
+<div class="row">
+    <div class="col-md-6">
+        <h2 class="mb-4">Add New Employee</h2>
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert alert-danger">
+                @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <div>@error.ErrorMessage</div>
+                }
+            </div>
+        }
+
+        <form asp-action="CreateEmployee" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Full Name <span class="text-danger">*</span></label>
+                <input name="fullName" class="form-control" required placeholder="e.g. Jane Smith" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Email Address <span class="text-danger">*</span></label>
+                <input name="email" type="email" class="form-control" required placeholder="jane@company.com" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Department</label>
+                <input name="department" class="form-control" placeholder="e.g. Finance, Operations" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Temporary Password <span class="text-danger">*</span></label>
+                <input name="password" type="password" class="form-control" required />
+                <div class="form-text">Min. 6 characters, at least one digit and one lowercase letter.</div>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Assign Manager <span class="text-danger">*</span></label>
+                <select name="managerId" class="form-select" required>
+                    <option value="">— Select a manager —</option>
+                    @foreach (var manager in ViewBag.Managers)
+                    {
+                        <option value="@manager.Id">@manager.FullName (@manager.Email)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary px-4">
+                    <i class="bi bi-person-plus me-1"></i> Create Employee
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>

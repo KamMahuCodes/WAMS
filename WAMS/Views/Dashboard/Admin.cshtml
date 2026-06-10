@@ -1,0 +1,156 @@
+@model WAMS.Models.ViewModels.Dashboard;
+@{
+    ViewData["Title"] = "Admin Dashboard";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+@using System.Text.Json
+
+<div class="container-fluid p-4">
+    <!-- Top Row: Key Metrics -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="card card-primary p-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5>Total Users</h5>
+                        <h2 id="usersCount">@Model.Users</h2>
+                    </div>
+                    <div class="metric-icon"><i class="bi bi-people-fill fs-2"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card card-warning p-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5>Pending</h5>
+                        <h2 id="requestsCount">@Model.PendingApprovals</h2>
+                    </div>
+                    <div class="metric-icon"><i class="bi bi-hourglass-split fs-2"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card card-success p-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5>Approved</h5>
+                        <h2 id="approvedCount">@Model.ApprovedRequests</h2>
+                    </div>
+                    <div class="metric-icon"><i class="bi bi-check-circle-fill fs-2"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card card-danger p-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5>Rejected</h5>
+                        <h2 id="rejectedCount">@Model.RejectedRequests</h2>
+                    </div>
+                    <div class="metric-icon"><i class="bi bi-x-circle-fill fs-2"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+            <div class="card card-purple p-4">
+                <h5>Requests by Month</h5>
+                <canvas id="requestsChart" height="120"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card card-purple p-4">
+                <h5>Status Distribution</h5>
+                <canvas id="statusChart" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Requests Table -->
+    <div class="row g-4">
+        <div class="col-12">
+            <div class="card shadow-sm p-3">
+                <h5>Recent Requests</h5>
+                <div class="table-responsive" style="max-height:350px;overflow-y:auto;">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Employee</th>
+                                <th>Manager</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th>Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var req in Model.RecentRequests)
+                            {
+                                <tr>
+                                    <td>@req.EmployeeName</td>
+                                    <td>@req.ManagerName</td>
+                                    <td>
+                                        <span class="badge @(req.Status.ToString().Contains("Approved") ? "bg-success" : req.Status.ToString().Contains("Rejected") ? "bg-danger" : "bg-warning text-dark")">
+                                            @req.Status
+                                        </span>
+                                    </td>
+                                    <td>@req.CreatedAt.ToString("dd MMM yyyy")</td>
+                                    <td>@req.Reason</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const months = @Html.Raw(JsonSerializer.Serialize(Model.Months));
+        const requestCounts = @Html.Raw(JsonSerializer.Serialize(Model.RequestsPerMonth));
+
+        new Chart(document.getElementById('requestsChart'), {
+            type: 'bar',
+            data: {
+                labels: months,
+                datasets: [{
+                    label: 'Requests',
+                    data: requestCounts,
+                    backgroundColor: 'rgba(255,255,255,0.6)',
+                    borderColor: 'rgba(255,255,255,0.9)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { labels: { color: '#fff' } } },
+                scales: {
+                    y: { beginAtZero: true, ticks: { color: '#fff' }, grid: { color: 'rgba(255,255,255,0.15)' } },
+                    x: { ticks: { color: '#fff' }, grid: { color: 'rgba(255,255,255,0.1)' } }
+                }
+            }
+        });
+
+        new Chart(document.getElementById('statusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Approved', 'Rejected', 'Pending'],
+                datasets: [{
+                    data: [@Model.ApprovedRequests, @Model.RejectedRequests, @Model.PendingApprovals],
+                    backgroundColor: ['#22c55e', '#ef4444', '#f59e0b']
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom', labels: { color: '#fff' } }
+                }
+            }
+        });
+    </script>
+}

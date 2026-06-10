@@ -1,0 +1,184 @@
+@{
+    ViewData["Title"] = "FlowApprove | Workflow Approval Management System";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* HERO */
+    .hero {
+        background: linear-gradient(135deg, #1e3c72, #2a5298);
+        color: #fff;
+        padding: 80px 20px 70px;
+        text-align: center;
+        border-radius: 1.25rem;
+        margin-bottom: 3rem;
+    }
+
+    .hero h1 { font-size: 2.6rem; font-weight: 700; margin-bottom: 16px; }
+    .hero p { font-size: 1.15rem; opacity: 0.93; margin-bottom: 12px; }
+    .hero .tagline { font-weight: 600; letter-spacing: 0.5px; color: #c7d9ff; font-size: 0.95rem; }
+
+    .hero .btn-hero {
+        background: #fff;
+        color: #1e3c72;
+        font-weight: 700;
+        border-radius: 30px;
+        padding: 12px 36px;
+        font-size: 1rem;
+        margin-top: 28px;
+        text-decoration: none;
+        display: inline-block;
+        transition: opacity 0.2s;
+    }
+    .hero .btn-hero:hover { opacity: 0.88; }
+
+    /* WORKFLOW STEPS */
+    .step {
+        background: #fff;
+        border-radius: 12px;
+        padding: 28px 22px;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+        text-align: center;
+        height: 100%;
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .step:hover { transform: translateY(-5px); box-shadow: 0 14px 30px rgba(0,0,0,0.13); }
+    .step i { font-size: 2.5rem; color: #2a5298; margin-bottom: 14px; }
+    .step h5 { color: #1e3c72; font-weight: 700; margin-bottom: 10px; }
+    .step p { font-size: 0.9rem; color: #57606f; margin: 0; }
+
+    /* FEATURES */
+    .feature {
+        background: #ffffff;
+        border-left: 5px solid #2a5298;
+        padding: 22px 18px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+        height: 100%;
+    }
+    .feature h6 { color: #1e3c72; font-weight: 700; margin-bottom: 6px; }
+    .feature p { font-size: 0.9rem; color: #57606f; margin: 0; }
+
+    /* TRUST */
+    .trust-block {
+        background: linear-gradient(135deg, #e9eef8, #dce6f5);
+        border-radius: 1rem;
+        padding: 50px 30px;
+        text-align: center;
+        margin-top: 3rem;
+    }
+    .trust-block blockquote {
+        max-width: 680px;
+        margin: 0 auto;
+        font-style: italic;
+        font-size: 1.08rem;
+        color: #2f3542;
+    }
+    .trust-block cite { display: block; margin-top: 14px; font-weight: 700; color: #1e3c72; font-style: normal; }
+
+    .section-title h2 { font-size: 1.9rem; font-weight: 700; color: #1e3c72; margin-bottom: 8px; }
+    .section-title p { color: #57606f; }
+</style>
+
+<!-- HERO -->
+<section class="hero">
+    <h1>Workflow Approval Management System</h1>
+    <p>Centralise leave requests, approvals, and accountability across your organisation.</p>
+    <div class="tagline">SUBMIT &bull; REVIEW &bull; APPROVE &bull; AUDIT</div>
+    @if (!User.Identity?.IsAuthenticated ?? true)
+    {
+        <a asp-controller="Login" asp-action="Login" class="btn-hero">
+            <i class="bi bi-box-arrow-in-right me-2"></i>Sign In to Get Started
+        </a>
+    }
+    else
+    {
+        <a asp-controller="Dashboard" asp-action="Index" class="btn-hero">
+            <i class="bi bi-speedometer2 me-2"></i>Go to Dashboard
+        </a>
+    }
+</section>
+
+<!-- WORKFLOW STEPS -->
+<section class="mb-5">
+    <div class="section-title text-center mb-4">
+        <h2>How FlowApprove Works</h2>
+        <p>A structured, role-based approval lifecycle</p>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="step">
+                <i class="bi bi-file-earmark-plus"></i>
+                <h5>Submit Request</h5>
+                <p>Employees initiate leave requests with dates and reason.</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="step">
+                <i class="bi bi-person-check"></i>
+                <h5>Manager Review</h5>
+                <p>Line managers validate and approve based on team availability.</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="step">
+                <i class="bi bi-clipboard2-check"></i>
+                <h5>HR Final Approval</h5>
+                <p>HR ensures policy compliance and issues the final decision.</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="step">
+                <i class="bi bi-journal-check"></i>
+                <h5>Audit &amp; Tracking</h5>
+                <p>Every action is logged with timestamps for full accountability.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ENTERPRISE FEATURES -->
+<section class="mb-4">
+    <div class="section-title text-center mb-4">
+        <h2>Built for Enterprise Control</h2>
+        <p>Security, visibility, and governance at every step</p>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="feature">
+                <i class="bi bi-shield-lock-fill text-primary mb-2 fs-4"></i>
+                <h6>Role-Based Access</h6>
+                <p>Granular permissions for employees, managers, HR, and administrators.</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="feature">
+                <i class="bi bi-bell-fill text-warning mb-2 fs-4"></i>
+                <h6>Real-Time Notifications</h6>
+                <p>Instant in-app alerts powered by SignalR at every workflow stage.</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="feature">
+                <i class="bi bi-bar-chart-fill text-success mb-2 fs-4"></i>
+                <h6>Dashboards &amp; Reports</h6>
+                <p>Role-specific analytics with approval rates, timelines, and trends.</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="feature">
+                <i class="bi bi-file-earmark-ruled-fill text-danger mb-2 fs-4"></i>
+                <h6>Audit-Ready Logs</h6>
+                <p>Full approval history with comments and decision timestamps.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- TRUST QUOTE -->
+<div class="trust-block">
+    <blockquote>
+        "FlowApprove replaced scattered email approvals with a single, auditable workflow platform — giving us full visibility over every leave decision."
+        <cite>— Enterprise Operations Manager</cite>
+    </blockquote>
+</div>

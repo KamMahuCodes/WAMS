@@ -1,0 +1,140 @@
+@model WAMS.Models.EmployeeRequest
+
+@{
+	ViewData["Title"] = "Leave Request Details";
+	Layout = "~/Views/Shared/_EmployeeLayout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+	<h4 class="fw-bold mb-0">Leave Request Details</h4>
+	<a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+		<i class="bi bi-arrow-left me-1"></i>Back to My Requests
+	</a>
+</div>
+
+<div class="row g-4">
+	<div class="col-md-7">
+		<div class="card shadow-sm border-0 mb-4">
+			<div class="card-body p-4">
+				<h6 class="fw-bold text-muted text-uppercase mb-3" style="font-size:.75rem; letter-spacing:.08em;">Request Summary</h6>
+
+				<dl class="row mb-0">
+					<dt class="col-5 text-muted">Leave Type</dt>
+					<dd class="col-7">@(string.IsNullOrEmpty(Model.LeaveType) ? "—" : Model.LeaveType)</dd>
+
+					<dt class="col-5 text-muted">Start Date</dt>
+					<dd class="col-7">@Model.StartDate.ToString("dd MMM yyyy")</dd>
+
+					<dt class="col-5 text-muted">End Date</dt>
+					<dd class="col-7">@Model.EndDate.ToString("dd MMM yyyy")</dd>
+
+					<dt class="col-5 text-muted">Duration</dt>
+					<dd class="col-7"><strong>@((int)(Model.EndDate - Model.StartDate).TotalDays + 1) day(s)</strong></dd>
+
+					<dt class="col-5 text-muted">Status</dt>
+					<dd class="col-7">
+						<span class="badge @(Model.Status == LeaveStatus.HRApproved ? "bg-success" :
+							Model.Status == LeaveStatus.ManagerRejected || Model.Status == LeaveStatus.HRRejected ? "bg-danger" :
+							Model.Status == LeaveStatus.Submitted ? "bg-info" :
+							Model.Status == LeaveStatus.ManagerApproved ? "bg-primary" : "bg-secondary")">
+							@Model.Status
+						</span>
+					</dd>
+
+					<dt class="col-5 text-muted">Submitted</dt>
+					<dd class="col-7">@Model.CreatedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</dd>
+				</dl>
+			</div>
+		</div>
+
+		@if (!string.IsNullOrWhiteSpace(Model.Reason))
+		{
+			<div class="card shadow-sm border-0 mb-4">
+				<div class="card-body p-4">
+					<h6 class="fw-bold text-muted text-uppercase mb-2" style="font-size:.75rem; letter-spacing:.08em;">Reason / Notes</h6>
+					<p class="mb-0">@Model.Reason</p>
+				</div>
+			</div>
+		}
+	</div>
+
+	<div class="col-md-5">
+		<!-- Workflow timeline -->
+		<div class="card shadow-sm border-0">
+			<div class="card-body p-4">
+				<h6 class="fw-bold text-muted text-uppercase mb-3" style="font-size:.75rem; letter-spacing:.08em;">Approval Timeline</h6>
+
+				@{
+					var submitted = Model.Status != LeaveStatus.Draft;
+					var managerActed = Model.ApprovalActions?.Any(a => a.Decision == ApprovalDecision.Approved || a.Decision == ApprovalDecision.Rejected) ?? false;
+					var hrActed = Model.Status == LeaveStatus.HRApproved || Model.Status == LeaveStatus.HRRejected;
+				}
+
+				<div class="timeline">
+					<div class="d-flex align-items-start mb-3">
+						<div class="me-3 mt-1">
+							<span class="badge rounded-pill @(submitted ? "bg-success" : "bg-secondary")" style="min-width:28px;">&check;</span>
+						</div>
+						<div>
+							<div class="fw-semibold">Submitted</div>
+							<small class="text-muted">@(submitted ? Model.CreatedAt.ToLocalTime().ToString("dd MMM yyyy") : "Pending")</small>
+						</div>
+					</div>
+					<div class="d-flex align-items-start mb-3">
+						<div class="me-3 mt-1">
+							@{
+								var mgr = Model.ApprovalActions?.FirstOrDefault(a => true);
+								var mgrBadge = Model.Status == LeaveStatus.ManagerApproved || Model.Status == LeaveStatus.HRApproved || hrActed ? "bg-success" :
+								               Model.Status == LeaveStatus.ManagerRejected ? "bg-danger" : "bg-secondary";
+							}
+							<span class="badge rounded-pill @mgrBadge" style="min-width:28px;">2</span>
+						</div>
+						<div>
+							<div class="fw-semibold">Manager Review</div>
+							<small class="text-muted">
+								@if (Model.Status == LeaveStatus.ManagerApproved || Model.Status == LeaveStatus.HRApproved || hrActed)
+								{ <span class="text-success">Approved</span> }
+								else if (Model.Status == LeaveStatus.ManagerRejected)
+								{ <span class="text-danger">Rejected</span> }
+								else { <text>Awaiting</text> }
+							</small>
+						</div>
+					</div>
+					<div class="d-flex align-items-start">
+						<div class="me-3 mt-1">
+							<span class="badge rounded-pill @(Model.Status == LeaveStatus.HRApproved ? "bg-success" : Model.Status == LeaveStatus.HRRejected ? "bg-danger" : "bg-secondary")" style="min-width:28px;">3</span>
+						</div>
+						<div>
+							<div class="fw-semibold">HR Final Approval</div>
+							<small class="text-muted">
+								@if (Model.Status == LeaveStatus.HRApproved)
+								{ <span class="text-success">Approved</span> }
+								else if (Model.Status == LeaveStatus.HRRejected)
+								{ <span class="text-danger">Rejected</span> }
+								else { <text>Awaiting</text> }
+							</small>
+						</div>
+					</div>
+				</div>
+
+				@if (Model.ApprovalActions?.Any() == true)
+				{
+					<hr />
+					<h6 class="fw-bold text-muted text-uppercase mb-2" style="font-size:.75rem; letter-spacing:.08em;">Decision Notes</h6>
+					@foreach (var action in Model.ApprovalActions)
+					{
+						<div class="mb-2 small">
+							<span class="fw-semibold">@action.Approver?.FullName</span>
+							<span class="badge @(action.Decision == ApprovalDecision.Approved ? "bg-success" : "bg-danger") ms-1">@action.Decision</span>
+							@if (!string.IsNullOrEmpty(action.Comment))
+							{
+								<div class="text-muted fst-italic mt-1">"@action.Comment"</div>
+							}
+							<div class="text-muted">@action.ActionedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</div>
+						</div>
+					}
+				}
+			</div>
+		</div>
+	</div>
+</div>
